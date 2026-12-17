@@ -1,0 +1,6 @@
+<Project>
+  <!-- Copy to local.props (gitignored) and set GameDir to your modding copy of Slime Rancher. -->
+  <PropertyGroup>
+    <GameDir>DIRECTORY OF GAME COPY</GameDir>
+  </PropertyGroup>
+</Project>

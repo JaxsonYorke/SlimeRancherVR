@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build + deploy",
+      "type": "shell",
+      "command": "dotnet build SlimeRancherVR.sln -c Release --nologo",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Build + deploy + launch game",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts/run.ps1",
+      "problemMatcher": [],
+      "isBackground": true
+    },
+    {
+      "label": "Follow game log",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts/log.ps1",
+      "problemMatcher": [],
+      "isBackground": true
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Text;
+using BepInEx;
+using BepInEx.Configuration;
+using UnityEngine;
+using UnityEngine.XR;
+
+namespace SlimeRancherVR.Experiments
+{
+    // A Unity "component": a script that gets attached to a GameObject and receives Update() every frame.
+    // Press the hotkey -> save what the game window shows to a PNG, and log facts about the cameras.
+    internal class Screenshotter : MonoBehaviour
+    {
+        private ConfigEntry<KeyCode> _key;
+        private string _folder;
+
+        // We pass in BepInEx's config file so the hotkey can be changed without recompiling.
+        public void Init(ConfigFile config)
+        {
+            _key = config.Bind("Screenshot", "Hotkey", KeyCode.F9, "Key that saves a screenshot + camera report.");
+            _folder = Path.Combine(Paths.GameRootPath, "Screenshots");
+            Plugin.Log.LogInfo($"[Screenshot] Press {_key.Value} to capture. Saving to {_folder}");
+        }
+
+        // Unity calls this once per frame.
+        private void Update()
+        {
+            if (_key != null && Input.GetKeyDown(_key.Value))
+                StartCoroutine(CaptureAtEndOfFrame());
+        }
+
+        // A coroutine can pause itself ("yield") and be resumed later by Unity.
+        // The screen only holds a finished picture AFTER the frame is drawn, so we wait for that moment.
+        private IEnumerator CaptureAtEndOfFrame()
+        {
+            yield return new WaitForEndOfFrame();
+            SaveNow();
+        }
+
+        private void SaveNow()
+        {
+            try
+            {
+                Directory.CreateDirectory(_folder);
+
+                var tex = ScreenCapture.CaptureScreenshotAsTexture(); // copies the finished frame
+                int w = tex.width, h = tex.height;
+                byte[] png = tex.EncodeToPNG();
+                Destroy(tex); // textures are not garbage-collected by C#; free it ourselves
+
+                string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                string path = Path.Combine(_folder, $"shot_{stamp}.png");
+                File.WriteAllBytes(path, png);
+
+                Plugin.Log.LogInfo($"[Screenshot] saved {path} ({w}x{h})");
+                LogCameraReport();
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"[Screenshot] failed: {e}");
+            }
+        }
+
+        // Facts about every active camera: handy later for understanding the game's rig.
+        private static void LogCameraReport()
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"[Camera report] XR eye texture {XRSettings.eyeTextureWidth}x{XRSettings.eyeTextureHeight}, gameViewRenderMode={XRSettings.gameViewRenderMode}");
+            foreach (var cam in Camera.allCameras)
+            {
+                var t = cam.transform;
+                sb.AppendLine($"  cam '{cam.name}' depth={cam.depth} stereoTarget={cam.stereoTargetEye} near={cam.nearClipPlane} " +
+                              $"pos={t.position} euler={t.eulerAngles} parent='{(t.parent ? t.parent.name : "<none>")}'");
+            }
+            Plugin.Log.LogInfo(sb.ToString());
+        }
+    }
+}

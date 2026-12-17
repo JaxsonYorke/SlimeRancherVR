@@ -1,0 +1,4 @@
+{
+  "dotnet.defaultSolution": "SlimeRancherVR.sln",
+  "files.exclude": { "**/bin": true, "**/obj": true }
+}

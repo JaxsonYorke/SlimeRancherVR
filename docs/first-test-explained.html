@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First Test explained - SlimeRancherVR</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#fbfaf7; --fg:#1d1d1b; --mute:#5f5e5a; --card:#fff; --line:#dedbd2; --code:#f1efe8; --teal:#0f6e56; --purple:#534ab7; --amber:#854f0b; --red:#a32d2d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1b19; --fg:#ecebe6; --mute:#a3a29b; --card:#242421; --line:#3a3a35; --code:#2c2c28; --teal:#5dcaa5; --purple:#afa9ec; --amber:#ef9f27; --red:#f09595; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 6px; } h2 { font-size: 21px; margin: 44px 0 8px; } h3 { font-size: 17px; margin: 22px 0 4px; }
+  p { margin: 8px 0; } .mute { color: var(--mute); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:14px 0; }
+  pre { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow:auto; font:13.5px/1.5 ui-monospace, Consolas, monospace; margin:8px 0; }
+  code { background:var(--code); padding:1px 5px; border-radius:4px; font:0.92em ui-monospace, Consolas, monospace; }
+  pre code { background:none; padding:0; }
+  a.vs { display:inline-block; font:13px ui-monospace, Consolas, monospace; text-decoration:none; border:1px solid var(--line); border-radius:6px; padding:2px 8px; color:var(--purple); background:var(--card); }
+  a.vs:hover { border-color: var(--purple); }
+  .tag { font-size:12px; border-radius:99px; padding:1px 9px; border:1px solid currentColor; white-space:nowrap; }
+  .ok { color:var(--teal); } .hyp { color:var(--amber); } .bad { color:var(--red); }
+  table { border-collapse: collapse; width:100%; font-size:14.5px; } td, th { border-top:1px solid var(--line); padding:7px 8px; text-align:left; vertical-align:top; }
+  svg { width:100%; height:auto; display:block; } svg text { font: 13px system-ui, sans-serif; fill: var(--fg); } svg .s { fill: var(--mute); font-size: 12px; }
+  .nav a { margin-right: 14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>First Test, explained</h1>
+<p class="mute">Slime Rancher in VR, 2026-12-15. Everything marked <span class="tag ok">verified</span> was checked against your logs or files; <span class="tag hyp">hypothesis</span> means "likely, not yet proven".
+The <code>vs</code>-style buttons open the file in VS Code (VS Code must be installed; your browser will ask permission the first time).</p>
+<p class="nav mute"><a href="#big">The big idea</a><a href="#chain">Launch chain</a><a href="#parts">The three ingredients</a><a href="#proof">Proof in the logs</a><a href="#ui">Why no UI</a><a href="#head">Head vs body</a><a href="#share">Showing me the headset</a><a href="#words">Words</a></p>
+
+<h2 id="big">1. The big idea <span class="tag ok">verified</span></h2>
+<div class="card">
+<p><b>You did not need our C# plugin to turn VR on.</b> Unity 2019.4 still contains an old, built-in VR system ("legacy VR"). The retail game was simply built with its device list empty, so the system never started.
+We edited one settings file so the list says <code>OpenVR</code>, copied the small DLL that talks to SteamVR, and started SteamVR first. Unity did the rest by itself: it started OpenVR, rendered both eyes and made the camera follow your head.</p>
+<p>Our plugin currently only <em>watches</em> (it writes what it sees to the log). The real work starts now: Unity gives us "camera follows head" for free, but everything else (body direction, UI, controllers, hands) is the game's code, and that is what the plugin must change.</p>
+</div>
+
+<h2 id="chain">2. What happens at launch <span class="tag ok">verified order</span></h2>
+<p class="mute">The order comes from line order in <code>Player.log</code>: <code>OpenVR initialized!</code> appears <em>before</em> <code>Loading [SlimeRancherVR 0.1.0]</code>.</p>
+<div class="card">
+<svg viewBox="0 0 760 330" role="img" aria-label="Launch chain">
+ <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="currentColor" stroke-width="1.5"/></marker></defs>
+ <g style="color:var(--mute)" stroke="currentColor" fill="none" stroke-width="1.4">
+  <line x1="150" y1="75" x2="188" y2="75" marker-end="url(#a)"/><line x1="340" y1="75" x2="378" y2="75" marker-end="url(#a)"/><line x1="530" y1="75" x2="568" y2="75" marker-end="url(#a)"/>
+  <line x1="465" y1="108" x2="465" y2="158" marker-end="url(#a)"/>
+ </g>
+ <g stroke-width="1" >
+  <rect x="10" y="40" width="138" height="70" rx="8" fill="none" stroke="var(--mute)"/><text x="79" y="70" text-anchor="middle">1 You start</text><text x="79" y="90" text-anchor="middle" class="s">SteamVR + Quest</text>
+  <rect x="190" y="40" width="148" height="70" rx="8" fill="none" stroke="var(--teal)"/><text x="264" y="70" text-anchor="middle">2 Unity reads</text><text x="264" y="90" text-anchor="middle" class="s">enabledVRDevices</text>
+  <rect x="380" y="40" width="148" height="70" rx="8" fill="none" stroke="var(--teal)"/><text x="454" y="70" text-anchor="middle">3 OpenVR starts</text><text x="454" y="90" text-anchor="middle" class="s">openvr_api.dll</text>
+  <rect x="570" y="40" width="180" height="70" rx="8" fill="none" stroke="var(--purple)"/><text x="660" y="70" text-anchor="middle">4 Our plugin loads</text><text x="660" y="90" text-anchor="middle" class="s">only logs, starts nothing</text>
+  <rect x="340" y="160" width="250" height="70" rx="8" fill="none" stroke="var(--teal)"/><text x="465" y="190" text-anchor="middle">5 Unity VR drives cameras</text><text x="465" y="210" text-anchor="middle" class="s">2 eyes + head pose, every frame</text>
+ </g>
+ <text x="10" y="280" class="s">Teal = done by the Unity engine itself.  Purple = our C# code.</text>
+ <text x="10" y="302" class="s">Error 119 on 6 Dec happened at step 3 because step 1 had not been done yet (hypothesis then, now supported: it worked once SteamVR was running).</text>
+</svg>
+</div>
+
+<h2 id="parts">3. The three ingredients</h2>
+<h3>A. Put OpenVR in the game's device list <span class="tag ok">verified</span></h3>
+<p>Unity stores build-time settings in a binary file called <code>globalgamemanagers</code>. One of them is <code>enabledVRDevices</code>. Our Python tool rewrites it from <code>[]</code> to <code>["OpenVR"]</code>. (It always starts from a backup copy, <code>globalgamemanagers.orig</code>, so it is safe to re-run.)</p>
+<pre><code>for obj in env.objects:
+    if obj.type.name == "BuildSettings":
+        tree = obj.read_typetree()
+        tree["enabledVRDevices"] = DEVICES      # DEVICES = ["OpenVR"]
+        obj.save_typetree(tree)</code></pre>
+<a class="vs" href="../tools/enable_vr.py">open tools/enable_vr.py:28</a>
+<p class="mute">Why a data patch and not C#? The list is read when the engine boots, before any plugin runs (noted in the README). Side note: <code>boot.config</code> says <code>vr-enabled=0</code> and was not changed, so that flag is evidently not what gates this. <span class="tag ok">verified</span></p>
+
+<h3>B. Give Unity the bridge to SteamVR <span class="tag ok">verified</span></h3>
+<p>OpenVR is Valve's VR interface. Unity talks to it through a native DLL. The retail game did not ship it; the VR Playground build did, so we copy it.</p>
+<pre><code>src = os.path.join(game_dir, "VRPlayground", "SlimeRancher_Data", "Plugins", "openvr_api.dll")
+shutil.copy2(src, os.path.join(plugins, "openvr_api.dll"))</code></pre>
+<a class="vs" href="../tools/enable_vr.py">open tools/enable_vr.py:41</a>
+
+<h3>C. SteamVR must already be running <span class="tag ok">verified</span></h3>
+<p>On 6 Dec, with SteamVR off, Unity logged <code>VRInitError_Init_ShuttingDown (119)</code> three times and VR never started. On 15 Dec, with SteamVR running, it logged <code>OpenVR initialized!</code>. Same files, different outcome: the runtime being up was the missing piece.</p>
+
+<h3>D. What our plugin does today <span class="tag ok">verified</span></h3>
+<pre><code>Experiments.XrProbe.Init(Config);
+Experiments.XrProbe.Report("Awake");   // just prints XRSettings values
+Experiments.XrProbe.MaybeLoad();       // does nothing unless config TryLoadDevice is set (it is empty)</code></pre>
+<a class="vs" href="../src/SlimeRancherVR/Plugin.cs">open Plugin.cs:20</a>
+<a class="vs" href="../src/SlimeRancherVR/Experiments/XrProbe.cs">open XrProbe.cs:32 (MaybeLoad)</a>
+<code>&lt;GameDir&gt;/BepInEx/config/com.jaxson.slimerancher.vr.cfg</code>
+
+<h2 id="proof">4. The proof, line by line <span class="tag ok">verified</span></h2>
+<div class="card">
+<table>
+<tr><th>Log line</th><th>What it tells us</th></tr>
+<tr><td><code>OpenVR initialized!</code> (before the plugin line)</td><td>The engine started VR on its own.</td></tr>
+<tr><td><code>XrProbe ... loadedDeviceName='OpenVR' enabled=True</code></td><td>Our probe sees VR already running.</td></tr>
+<tr><td><code>XRDevice.isPresent=True model='Oculus Quest2'</code></td><td>SteamVR reports your headset.</td></tr>
+<tr><td><code>[InControl] Joystick 1/2: "OpenVR Controller(Oculus Quest2 (Left/Right Controller))"</code></td><td>The game's input library already sees both controllers as joysticks. They are "connected", just not bound to useful actions.</td></tr>
+<tr><td><code>Canvas "StartScreen" ... ScreenSpaceOverlay ... will not be visible while in VR</code></td><td>Unity itself explains the missing menu (section 5).</td></tr>
+<tr><td><code>Cannot set field of view on camera 'FPSCamera' while VR is enabled</code> (x3)</td><td>The game's main camera is called <code>FPSCamera</code>; its FOV code is ignored in VR because the headset decides FOV.</td></tr>
+</table>
+<p class="mute">Where to look yourself:
+<code>&lt;GameDir&gt;/BepInEx/LogOutput.log</code>
+<code>%USERPROFILE%/AppData/LocalLow/Monomi Park/Slime Rancher/Player.log</code></p>
+</div>
+
+<h2 id="ui">5. Why there is no UI <span class="tag ok">cause verified</span> <span class="tag hyp">fix is a plan</span></h2>
+<p>A "Screen Space Overlay" canvas is painted onto the flat monitor image after the 3D world is drawn. A headset has no flat image to paint on, so Unity skips it (and warns you). The fix is to make the UI exist <em>in the 3D world</em> (a "World Space" canvas: a floating panel) and point at it with a controller.</p>
+<div class="card">
+<svg viewBox="0 0 760 210" role="img" aria-label="Overlay versus world space">
+ <rect x="10" y="20" width="350" height="170" rx="10" fill="none" stroke="var(--mute)"/>
+ <text x="26" y="46">Monitor (works today)</text>
+ <rect x="40" y="62" width="290" height="110" rx="6" fill="none" stroke="var(--teal)"/><text x="185" y="104" text-anchor="middle" class="s">3D world image</text>
+ <rect x="52" y="74" width="90" height="26" rx="4" fill="none" stroke="var(--purple)"/><text x="97" y="92" text-anchor="middle" class="s">UI painted on top</text>
+ <rect x="400" y="20" width="350" height="170" rx="10" fill="none" stroke="var(--mute)"/>
+ <text x="416" y="46">Headset (today)</text>
+ <rect x="430" y="62" width="290" height="110" rx="6" fill="none" stroke="var(--teal)"/><text x="575" y="104" text-anchor="middle" class="s">left eye | right eye</text>
+ <text x="575" y="140" text-anchor="middle" class="s" style="fill:var(--red)">no place to paint the overlay: skipped</text>
+</svg>
+</div>
+<p class="mute">Next-step plan, written by a research subagent from the decompiled code: <a class="vs" href="NEXT_STEPS_PLAN.md">docs/NEXT_STEPS_PLAN.md</a> (appears when the agent finishes).</p>
+
+<h2 id="head">6. Why the head does not turn the body <span class="tag hyp">hypothesis</span></h2>
+<p>What we <em>know</em>: head turns the view and the vacpack aim; <kbd>W</kbd> goes along the body's forward, which only the mouse changes.
+What we <em>think</em> (not yet read in code): the game keeps two things, a body that holds your yaw (left-right) and a camera that holds your pitch (up-down). Mouse input rotates those. VR tracking overwrites only the <em>camera</em> every frame, so the body never hears about your head turning.</p>
+<div class="card">
+<svg viewBox="0 0 760 200" role="img" aria-label="Body versus camera">
+ <g stroke-width="1.2" fill="none">
+  <rect x="20" y="40" width="200" height="60" rx="8" stroke="var(--purple)"/><text x="120" y="66" text-anchor="middle">Player body</text><text x="120" y="86" text-anchor="middle" class="s">yaw: mouse sets it</text>
+  <rect x="290" y="40" width="200" height="60" rx="8" stroke="var(--purple)"/><text x="390" y="66" text-anchor="middle">Camera (FPSCamera)</text><text x="390" y="86" text-anchor="middle" class="s">pitch: mouse sets it</text>
+  <rect x="560" y="40" width="180" height="60" rx="8" stroke="var(--teal)"/><text x="650" y="66" text-anchor="middle">Headset pose</text><text x="650" y="86" text-anchor="middle" class="s">Unity VR, every frame</text>
+  <line x1="220" y1="70" x2="288" y2="70" stroke="var(--mute)"/>
+  <line x1="560" y1="70" x2="492" y2="70" stroke="var(--teal)"/>
+ </g>
+ <text x="20" y="140" class="s">W key moves along the BODY's forward. Head pose never reaches the body, so they drift apart.</text>
+ <text x="20" y="162" class="s">Test to confirm: log body yaw vs camera yaw while turning your head (cheap, planned).</text>
+</svg>
+</div>
+
+<h2 id="share">7. Letting the AI see the headset <span class="tag hyp">options, none tested</span></h2>
+<table>
+<tr><th>Option</th><th>How</th><th>Notes</th></tr>
+<tr><td>A. Plugin screenshot hotkey</td><td>Press a key; the plugin renders the game camera to a PNG in a known folder</td><td>Best long-term: I can read the file directly. We build it together (good Unity lesson).</td></tr>
+<tr><td>B. SteamVR mirror window</td><td>SteamVR menu: Display VR View, then Win+Shift+S and save into the project folder</td><td>Zero code, works today. Shows what the headset shows, roughly.</td></tr>
+<tr><td>C. SteamVR screenshot</td><td>Steam's VR screenshot binding</td><td>Depends on bindings for Quest controllers.</td></tr>
+</table>
+
+<h2 id="words">8. Words you now own</h2>
+<div class="card">
+<p><b>BepInEx</b>: loader that lets your DLL run inside the game. <b>Harmony</b>: library that rewrites a game method while the game runs (patches). <b>Legacy VR</b>: Unity's old built-in VR (used here). <b>OpenVR / SteamVR</b>: Valve's API and runtime; the Quest connects to it through Link. <b>Canvas</b>: Unity's UI surface; <b>Screen Space Overlay</b> vs <b>World Space</b> are two of its modes. <b>InControl</b>: the game's controller-input library. <b>Yaw/pitch</b>: turn left-right / look up-down.</p>
+</div>
+</main>
+</body>
+</html>
